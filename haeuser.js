@@ -84,14 +84,17 @@ function verschmelzen(quellen, ziel){
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let off = 0;
     for(const q of geos){ pos.set(q.attributes.position.array, off * 3); nor.set(q.attributes.normal.array, off * 3); off += q.attributes.position.count; }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    // Grenzkugel fuer das Ausblenden ausserhalb des Bildes (seit 25.12.2026, vorher frustumCulled = false: die ganze Stadt wurde
+    // immer gezeichnet). Zuschlag fuer den Umriss, der im Shader um UMRISS nach aussen geschoben wird.
+    geo.computeBoundingSphere(); geo.boundingSphere.radius += UMRISS * 2 + 0.5;
     return geo;
   };
-  for(const [mat, geos] of proMat){ const m = new THREE.Mesh(zusammen(geos), mat); m.userData.verschmolzen = true; m.userData.deko = true; m.frustumCulled = false; ziel.add(m); }
+  for(const [mat, geos] of proMat){ const m = new THREE.Mesh(zusammen(geos), mat); m.userData.verschmolzen = true; m.userData.deko = true; ziel.add(m); }
   if(umriss.length){ const ug = zusammen(umriss); umrissNormalen(ug);
-    const u = new THREE.Mesh(ug, umrissMaterial()); u.userData.verschmolzen = true; u.userData.deko = true; u.renderOrder = -1; u.frustumCulled = false; ziel.add(u); }
+    const u = new THREE.Mesh(ug, umrissMaterial()); u.userData.verschmolzen = true; u.userData.deko = true; u.renderOrder = -1; ziel.add(u); }
   for(const geos of proMat.values()) for(const q of geos) q.dispose();
-  // Live-Befund 25.12.2026 (Ruckeln auf dem Tablet, Messung C:\tmp\sfg\leck): die unsichtbaren Einzelteile â€“ in Etappe 1 ueber
-  // 21.000 â€“ rechnete three.js in jedem Bild neu (updateMatrixWorld, rund 30 % der Bildzeit). Die Haeuser bewegen sich nie, ihre
+  // Live-Befund 25.12.2026 (Ruckeln auf dem Tablet, Messung C:\tmp\sfg\leck): die unsichtbaren Einzelteile – in Etappe 1 ueber
+  // 21.000 – rechnete three.js in jedem Bild neu (updateMatrixWorld, rund 30 % der Bildzeit). Die Haeuser bewegen sich nie, ihre
   // Matrizen sind oben fertig gerechnet (g.updateMatrixWorld(true)) und tragen weiter die Grenze (objekte.js liest matrixWorld).
   // Darum das ganze Haus einfrieren: kein Neurechnen mehr, weder der Teile noch des Hauses selbst.
   for(const g of quellen){ g.traverse(o => { o.matrixAutoUpdate = false; }); g.updateMatrixWorld = MATRIX_FEST; }
@@ -104,12 +107,23 @@ function vormerken(d){
   if(!warten.has(ziel)) warten.set(ziel, []);
   warten.get(ziel).push(d.obj);
 }
+// Stadtbloecke (seit 25.12.2026): die Haeuser werden nach ihrer Lage in BLOCK x BLOCK m grosse Felder sortiert und je Feld
+// verschmolzen. Dann blendet three.js jeden Block aus, der nicht im Bild ist – vorher lagen die Pakete quer ueber die Stadt
+// verteilt (nach Reihenfolge des Setzens) und mussten immer gezeichnet werden (Messung: 1-2 Mio Dreiecke je Bild).
+const BLOCK = 120;
+const _hp = new THREE.Vector3();
 function stadtBauen(){
   if(!warten.size) return;
   for(const [ziel, liste] of warten){
-    // in Paketen (eine Stadt = ein Paket je Bild): eine sehr grosse Geometrie haette > 65k Punkte – das ist bei
-    // nicht indizierter Geometrie egal, aber ein Paket von 60 Haeusern haelt jede einzelne Rechnung klein
-    for(let i = 0; i < liste.length; i += 60) verschmelzen(liste.slice(i, i + 60), ziel);
+    const bloecke = new Map();
+    for(const h of liste){
+      h.updateMatrixWorld(true); _hp.setFromMatrixPosition(h.matrixWorld);
+      const k = Math.floor(_hp.x / BLOCK) + ',' + Math.floor(_hp.z / BLOCK);
+      if(!bloecke.has(k)) bloecke.set(k, []);
+      bloecke.get(k).push(h);
+    }
+    // je Block in Paketen von hoechstens 60 Haeusern (haelt jede einzelne Rechnung klein)
+    for(const b of bloecke.values()) for(let i = 0; i < b.length; i += 60) verschmelzen(b.slice(i, i + 60), ziel);
   }
   warten.clear();
 }
