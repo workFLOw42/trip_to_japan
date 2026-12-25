@@ -63,6 +63,7 @@ story.toonTeil = teil;
 // Eine ganze Stadt auf einmal (stadtBauen): je Material EIN Mesh fuer alle Haeuser einer Welt – vorher 240 Haeuser mit
 // je ~7 Meshes = 1800 Zeichenaufrufe, Etappe 6 lief mit 43 statt 60 Bildern pro Sekunde.
 const _mi = new THREE.Matrix4();
+const MATRIX_FEST = function(){};                    // eingefrorenes Haus: three.js rechnet seine Teile nicht mehr jedes Bild neu
 function verschmelzen(quellen, ziel){
   ziel.updateMatrixWorld(true);
   _mi.copy(ziel.matrixWorld).invert();
@@ -89,6 +90,11 @@ function verschmelzen(quellen, ziel){
   if(umriss.length){ const ug = zusammen(umriss); umrissNormalen(ug);
     const u = new THREE.Mesh(ug, umrissMaterial()); u.userData.verschmolzen = true; u.userData.deko = true; u.renderOrder = -1; u.frustumCulled = false; ziel.add(u); }
   for(const geos of proMat.values()) for(const q of geos) q.dispose();
+  // Live-Befund 25.12.2026 (Ruckeln auf dem Tablet, Messung C:\tmp\sfg\leck): die unsichtbaren Einzelteile â€“ in Etappe 1 ueber
+  // 21.000 â€“ rechnete three.js in jedem Bild neu (updateMatrixWorld, rund 30 % der Bildzeit). Die Haeuser bewegen sich nie, ihre
+  // Matrizen sind oben fertig gerechnet (g.updateMatrixWorld(true)) und tragen weiter die Grenze (objekte.js liest matrixWorld).
+  // Darum das ganze Haus einfrieren: kein Neurechnen mehr, weder der Teile noch des Hauses selbst.
+  for(const g of quellen){ g.traverse(o => { o.matrixAutoUpdate = false; }); g.updateMatrixWorld = MATRIX_FEST; }
 }
 story.hausVerschmelzen = verschmelzen;
 // Warteliste: gesetzte Haeuser/Zelte je Welt-Gruppe; einmal je Bild werden alle wartenden zusammengefasst
