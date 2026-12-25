@@ -301,11 +301,14 @@ Wie Etappe 2 Fall B, nur Satz 1 ohne Kurzschluss (den gibt es in Etappe 3 nicht)
 4. Gewertet wird die reine Zeit. Ein verpasstes Tor kostet fünf Sekunden... ein gestreifter Pylon oder eine vergessene Figur drei Sekunden.
 5. Schaffst du es unter achtzig Sekunden, geht es schon morgen weiter nach Japan!
 6. Es leuchtet immer das Tor, durch das du als Nächstes musst. Ich sage dir rechtzeitig an, wenn eine Figur kommt.
-7. Erst die Startsequenz... dann geht es los!
+7. Erst die Startsequenz – dafür hast du zwanzig Sekunden. Dann geht es los! **(geändert 25.12.2026)**
 
 | Situation | Rolle | Text |
 |---|---|---|
 | Startsequenz geschafft | männlich | Startsequenz abgeschlossen. Die Zeit läuft – Vollgas und ab durchs erste Tor! |
+| 20 s um, Frage mit JA / NEIN **(ergänzt 25.12.2026)** | männlich | Die Zeit ist um. Soll ich dir bei der Startsequenz helfen? |
+| JA (Rennen zählt dann 7 statt 4 Tage) **(ergänzt 25.12.2026)** | männlich | Alles klar, ich mache die Startsequenz für dich. Weil du noch kein ausgebildeter Pilot bist, dauert die Reise aber sieben Tage statt vier. / Die Zeit läuft – Vollgas und ab durchs erste Tor! |
+| NEIN (noch einmal 20 s) **(ergänzt 25.12.2026)** | männlich | Gut, dann versuch es noch einmal! |
 | Ankündigung Looping | männlich | Jetzt der Looping! Durch den Ring, voll ziehen... und durch den zweiten Ring wieder raus. |
 | Ankündigung Steilflug | männlich | Steilflug! Unter dem Ring senkrecht hochziehen und durch beide Ringe nach oben. |
 | Steilflug, oberer Ring **(ergänzt)** | männlich | Weiter senkrecht hoch, durch den oberen Ring! |

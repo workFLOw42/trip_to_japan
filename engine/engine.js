@@ -15839,3 +15839,25 @@ camera.position.set(state.pos.x, state.pos.y+10, state.pos.z+25);
 camera.lookAt(state.pos);
 if(window.STORY_START) STORY_START();
 requestAnimationFrame(loop);
+
+// ---- Display an lassen (Screen Wake Lock, 25.12.2026) ----------------------------------------
+// Solange das Spiel sichtbar ist, schaltet Android das Display nicht von allein ab. Wechselt man die App
+// oder schaltet das Display von Hand aus, gibt der Browser die Sperre frei - beim Zurueckkommen neu holen.
+// Braucht HTTPS (GitHub Pages); ohne Unterstuetzung passiert einfach nichts.
+(function(){
+  if(!('wakeLock' in navigator)) return;
+  let sperre = null, holt = false;
+  function holen(){
+    if(sperre || holt || document.visibilityState !== 'visible') return;
+    holt = true;
+    navigator.wakeLock.request('screen').then(s => {
+      sperre = s; holt = false;
+      s.addEventListener('release', () => { sperre = null; });
+    }).catch(() => { holt = false; });
+  }
+  document.addEventListener('visibilitychange', holen);
+  addEventListener('pointerdown', holen);
+  addEventListener('keydown', holen);
+  addEventListener('gamepadconnected', holen);
+  holen();
+})();

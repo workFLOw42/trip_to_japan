@@ -257,12 +257,12 @@ const AR_TEXT = [
   'Gewertet wird die reine Zeit. Ein verpasstes Tor kostet fünf Sekunden… ein gestreifter Pylon oder eine vergessene Figur drei Sekunden.',
   'Schaffst du es unter ' + ZIELZEIT + ' Sekunden, geht es schon morgen weiter nach Japan!',
   'Es leuchtet immer das Tor, durch das du als Nächstes musst. Ich sage dir rechtzeitig an, wenn eine Figur kommt.',
-  'Erst die Startsequenz… dann geht es los!',
+  'Erst die Startsequenz – dafür hast du zwanzig Sekunden. Dann geht es los!',
 ];
 
 function mustangEinsteigen(){
   story.phase = 'airrace';
-  Object.assign(ar, { aktiv: true, laeuft: false, t: 0, naechstes: 0, strafe: 0, fehler: [], fertig: false, seite: null, loopWinkel: 0, loopKopf: false, naseVor: null, rolle: 0, obenVor: null, landen: false, zeitZiel: 0 });
+  Object.assign(ar, { aktiv: true, laeuft: false, t: 0, naechstes: 0, strafe: 0, fehler: [], fertig: false, seite: null, loopWinkel: 0, loopKopf: false, naseVor: null, rolle: 0, obenVor: null, landen: false, zeitZiel: 0, geholfen: false, frage: false });
   for(const t of welt.tore) for(const p of t.pyl){ p.getroffen = false; p.g.rotation.z = 0; }
   torSichtbar(true);
   const idx = MODEL_NAMES.indexOf('Mustang');
@@ -276,13 +276,81 @@ function mustangEinsteigen(){
   planeGroup.position.copy(state.pos); planeGroup.quaternion.copy(state.quat); planeGroup.visible = true;
   snapCamera();
   story.hinweis('');
-  ar.rede = story.sprich(AR_TEXT, () => {
-    story.pfStart({ kurzschluss: false, ohneZeit: true, still: true, danach: () => {
-      ar.laeuft = true; ar.t = 0;
-      story.ziel = zielPunkt();
-      story.sprich(['Startsequenz abgeschlossen. Die Zeit läuft – Vollgas und ab durchs erste Tor!'], null, 'airRaceAnsager');
-    }});
-  }, 'airRaceAnsager');
+  ar.rede = story.sprich(AR_TEXT, arSequenz, 'airRaceAnsager');
+}
+// Startsequenz mit 20-s-Countdown (Live-Wunsch 25.12.2026: vorher ohne Zeit – wer die Sequenz nicht kannte, stand fuer
+// immer auf der Bahn, Reset und Aussteigen sind hier gesperrt). Bei 0 fragt der Ansager, ob er helfen soll:
+// JA = startklar, das Rennen zaehlt dann aber 7 statt 4 Tage (kein ausgebildeter Pilot); NEIN = noch einmal 20 s.
+const AR_PF_ZEIT = 20;
+function arSequenz(){
+  story.pfStart({ kurzschluss: false, zeit: AR_PF_ZEIT, still: true, danach: (ok) => {
+    if(!ok){ arHilfeFrage(); return; }
+    arLos(['Startsequenz abgeschlossen. Die Zeit läuft – Vollgas und ab durchs erste Tor!']);
+  }});
+}
+function arLos(text){
+  ar.laeuft = true; ar.t = 0;
+  story.ziel = zielPunkt();
+  story.sprich(text, null, 'airRaceAnsager');
+}
+// JA / NEIN wie bei der Transall-Flugschule (etappe2.js fsFrage): Stick/D-Pad links-rechts, A, Enter, Klick
+function arHilfeFrage(){
+  ar.frage = true; ar.wahl = 0;
+  story.sprich(['Die Zeit ist um. Soll ich dir bei der Startsequenz helfen?'], null, 'airRaceAnsager');
+  if(!ar.frageEl){
+    ar.frageEl = document.createElement('div'); ar.frageEl.dataset.etappeHud = '1';
+    ar.frageEl.style.cssText = 'position:absolute;left:50%;bottom:16%;transform:translateX(-50%);display:flex;gap:18px;z-index:22;';
+    ar.frageEl.innerHTML = ['JA', 'NEIN'].map((t, i) => '<button data-i="' + i + '" style="width:140px;height:54px;border-radius:12px;'
+      + 'border:2px solid #fff;background:rgba(0,0,0,.5);color:#fff;font:700 22px system-ui;cursor:pointer">' + t + '</button>').join('');
+    document.body.appendChild(ar.frageEl);
+    ar.frageEl.querySelectorAll('button').forEach((b, i) => {
+      b.addEventListener('pointerenter', () => { ar.wahl = i; arFrageZeige(); });
+      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); ar.wahl = i; arFrageAntwort(); });
+    });
+  }
+  ar.frageEl.style.display = 'flex'; arFrageZeige();
+  ar.prev = { l: true, r: true, a: true };          // erst nach Loslassen zaehlen
+  window.addEventListener('keydown', arFrageTaste, true);
+}
+function arFrageZeige(){
+  ar.frageEl.querySelectorAll('button').forEach((b, i) => {
+    const an = i === ar.wahl;
+    b.style.background = an ? '#ffd23f' : 'rgba(0,0,0,.5)'; b.style.color = an ? '#1a1a1a' : '#fff';
+    b.style.transform = an ? 'scale(1.08)' : 'none';
+  });
+}
+function arFrageAntwort(){
+  if(!ar.frage) return;
+  ar.frage = false; ar.frageEl.style.display = 'none';
+  window.removeEventListener('keydown', arFrageTaste, true);
+  if(ar.wahl === 0){
+    ar.geholfen = true;
+    arLos(['Alles klar, ich mache die Startsequenz für dich. Weil du noch kein ausgebildeter Pilot bist, dauert die Reise aber sieben Tage statt vier.',
+      'Die Zeit läuft – Vollgas und ab durchs erste Tor!']);
+  } else {
+    story.sprich(['Gut, dann versuch es noch einmal!'], arSequenz, 'airRaceAnsager');
+  }
+}
+function arFrageTaste(e){
+  if(!ar.frage) return;
+  if(e.code === 'ArrowLeft' || e.code === 'KeyA'){ ar.wahl = 0; arFrageZeige(); }
+  else if(e.code === 'ArrowRight' || e.code === 'KeyD'){ ar.wahl = 1; arFrageZeige(); }
+  else if(e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter'){ arFrageAntwort(); }
+  else return;
+  e.preventDefault(); e.stopPropagation();
+}
+function arFrageEingabe(){
+  if(!ar.frage) return;
+  const gp = gamepadIndex !== null ? navigator.getGamepads()[gamepadIndex] : null;
+  if(!gp){ ar.prev = { l: false, r: false, a: false }; return; }
+  const x = gp.axes[0] || 0;
+  const l = x < -0.5 || !!(gp.buttons[14] && gp.buttons[14].pressed);
+  const r = x >  0.5 || !!(gp.buttons[15] && gp.buttons[15].pressed);
+  const a = !!(gp.buttons[0] && gp.buttons[0].pressed);
+  if(l && !ar.prev.l){ ar.wahl = 0; arFrageZeige(); }
+  if(r && !ar.prev.r){ ar.wahl = 1; arFrageZeige(); }
+  if(a && !ar.prev.a) arFrageAntwort();
+  ar.prev = { l, r, a };
 }
 function zielPunkt(){ const t = welt.tore[ar.naechstes]; return t ? { x: t.L.m.x, z: t.L.m.z } : null; }
 
@@ -397,7 +465,7 @@ function arEnde(ok, wie){
     : ['Die Zeit ist um. Schade – das war leider zu langsam.'];
   story.sprich(txt, () => story.spaeter(1.5, () => {
     ar.aktiv = false; arHud();
-    story.etappeEnde(ok ? 4 : 7, ok ? 'Air Race geschafft' : (wie === 'absturz' ? 'Absturz beim Air Race' : 'Air Race zu langsam'));
+    story.etappeEnde(ok ? (ar.geholfen ? 7 : 4) : 7, ok ? (ar.geholfen ? 'Air Race geschafft, Start mit Hilfe' : 'Air Race geschafft') : (wie === 'absturz' ? 'Absturz beim Air Race' : 'Air Race zu langsam'));
   }), 'airRaceAnsager');
 }
 function fmt(t){ return t.toFixed(1).replace('.', ','); }
@@ -592,7 +660,7 @@ function updateE5(dt){
   updateMarken();
   if(welt.ringUboot) welt.ringUboot.zeigen(!!eva && locale === 'earth' && !story.phase);
   if(welt.gebaut) torSichtbar();
-  if(story.phase === 'airrace'){ arHud(); torPfeil(); } else if(ar.pfeilEl) ar.pfeilEl.style.display = 'none';
+  if(story.phase === 'airrace'){ arHud(); torPfeil(); arFrageEingabe(); } else if(ar.pfeilEl) ar.pfeilEl.style.display = 'none';
   if(story.updateE5b) story.updateE5b(dt);
 }
 story.updateE5 = updateE5;

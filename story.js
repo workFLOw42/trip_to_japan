@@ -877,9 +877,14 @@ function hookPad(){
   setInterval(() => {
     const alle = navigator.getGamepads ? navigator.getGamepads() : [];
     const aktiv = (gp) => !!gp && gp.connected !== false && (gp.buttons.some(b => b && b.pressed) || gp.axes.some(a => Math.abs(a) > 0.5));
+    // Live-Befund 25.12.2026: Chrome listet den 8BitDo doppelt, einmal im Standard-Layout und einmal roh. Sprang die
+    // Nachfuehrung auf den rohen Eintrag, lagen die Achsen anders (rechter Stick hoch/runter = Achse 5, Achse 3 = Trigger):
+    // Umsehen hoch/runter ging nur noch mit den Schultertasten. Gibt es einen Standard-Eintrag, kommen nur noch die in Frage.
+    const hatStd = alle.some(gp => gp && gp.connected !== false && gp.mapping === 'standard');
+    const passt = (gp) => !hatStd || gp.mapping === 'standard';
     const jetzt = gamepadIndex !== null ? alle[gamepadIndex] : null;
-    if(jetzt && aktiv(jetzt)) return;
-    for(const gp of alle) if(gp && gp.index !== gamepadIndex && (aktiv(gp) || !jetzt)){
+    if(jetzt && passt(jetzt) && aktiv(jetzt)) return;
+    for(const gp of alle) if(gp && passt(gp) && gp.index !== gamepadIndex && (aktiv(gp) || !jetzt || !passt(jetzt))){
       gamepadIndex = gp.index;
       const el = document.getElementById('pad'); if(el) el.textContent = 'Controller: ' + gp.id;
       if(aktiv(gp)) break;
@@ -2304,7 +2309,7 @@ function pfHud(){
     + (pf.kurzschluss ? '<span title="" style="margin-left:8px;padding:0 6px;border-radius:4px;background:#e03c31;'
         + 'box-shadow:0 0 10px #e03c31;font-size:15px">⇄</span>' : '')
     + '<span style="margin-left:auto;font-family:monospace;font-size:20px">'
-    + (pf.ohneZeit ? '' : Math.max(0, PF_ZEIT - pf.t).toFixed(1)) + '</span></div>';
+    + (pf.ohneZeit ? '' : Math.max(0, pf.zeit - pf.t).toFixed(1)) + '</span></div>';
   // Keine Anleitung: wer die Startsequenz nicht kennt, soll scheitern (Etappe 1). Nur Leuchte + Zeit.
   pf.el.innerHTML = h;
   pf.el.style.display = pf.aktiv || pf.gruen ? '' : 'none';
@@ -2315,6 +2320,7 @@ function pfStart(opts){
   opts = opts || {};
   pf.kurzschluss = opts.kurzschluss !== undefined ? opts.kurzschluss : story.etappe === 2;   // nur Etappe 2: X-Wing-Falle
   pf.ohneZeit = !!opts.ohneZeit;
+  pf.zeit = opts.zeit || PF_ZEIT;                      // eigene Zeit (Air Race: 20 s)
   pf.danach = opts.danach || null;
   pf.aktiv = true; pf.t = 0; pf.schritt = 0; pf.gruen = false;
   gesehen(pf.kurzschluss ? 'startsequenzKurzschluss' : 'startsequenz');
@@ -2364,7 +2370,7 @@ function pfUpdate(dt, inp){
   } else pfSchritt(e);
   pfHud();
   if(pf.gruen){ pfFertig(true); return; }
-  if(!pf.ohneZeit && pf.t >= PF_ZEIT) pfFertig(false);
+  if(!pf.ohneZeit && pf.t >= pf.zeit) pfFertig(false);
 }
 
 // Live-Wunsch: das Gas der Startsequenz ("Gas geben" = letzter Schritt) darf den Flieger nicht steuern, sonst fliegt
@@ -3491,7 +3497,7 @@ const ANLEITUNG = [
 ];
 function aufgabeText(){
   if(pf.aktiv) return ['Startsequenz', [
-    ['Zeit', '10 Sekunden'],
+    ['Zeit', pf.ohneZeit ? 'ohne Zeit' : (pf.zeit || PF_ZEIT) + ' Sekunden'],
   ]];
   if(story.phase === 'mars') return [TRIP[mars.ort || 'mars'].ziel + '-Trip', [
     ['Ziel', mars.phase === 'zurueck' ? 'zurück zur Erde (blauer Punkt im Radar)' : TRIP[mars.ort || 'mars'].ziel + ' im Radar, ' + TRIP[mars.ort || 'mars'].stein + ' holen'],
