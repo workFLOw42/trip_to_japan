@@ -271,8 +271,11 @@ function entsorgen(obj){
   if(obj.parent) obj.parent.remove(obj);
   obj.traverse(o => {
     if(o.geometry) o.geometry.dispose();
+    // seit 25.12.2026 (Messung C:\tmp\sfg\leck): ALLE Texturen eines Materials (normalMap, emissiveMap ... – vorher nur map,
+    // nach E2 blieben 70-90 MB Grafikspeicher liegen) und die Knochen-Texturen der animierten Figuren (Skelette)
+    if(o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();
     const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
-    for(const m of mats){ if(m.map) m.map.dispose(); m.dispose(); }
+    for(const m of mats){ for(const k of Object.keys(m)){ const v = m[k]; if(v && v.isTexture) v.dispose(); } m.dispose(); }
   });
 }
 story.entsorgen = entsorgen;
