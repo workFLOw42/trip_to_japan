@@ -1593,9 +1593,21 @@ function hookSchwimmen(){
   evaFootY = function(x, z){ if(locale === 'earth' && !eigeneWelt()){ const g = watGrund(x, z); if(g !== null) return g; } return fussOrig.apply(this, arguments); };
   // Meeresboden: in der Watzone flach (sonst haengt der Engine-Grund dort bei -1,2 m ueber dem Watgrund und Samu
   // sieht unter Wasser einen Sockel)
+  // Fische, Schiffe und Orcas fragen den Grund in jedem Bild ab. Auf offenem Meer kostete jede Abfrage 49 Land-/Strandpruefungen
+  // (watAbstand sucht bis WAT_W m nach einer Sandkante) – in Etappe 6 rund 10 % der Bildzeit (Messung 26.12.2026). Das Gelaende
+  // steht still: der Abstand wird je 1-m-Feld gemerkt (nur hier, fuer die Tiere; Samus Fuesse rechnen weiter genau).
+  // Neu gerechnet wird, sobald sich die Welt aendert (Etappe, Vulkanszene ohne Festland) oder der Speicher zu voll wird.
+  const watMerk = new Map(); let watStand = '';
+  const watAbstandGemerkt = (x, z) => {
+    const s = story.etappe + '|' + !!story.e6nurMeer; if(s !== watStand || watMerk.size > 200000){ watMerk.clear(); watStand = s; }
+    const k = Math.round(x) + ',' + Math.round(z); let d = watMerk.get(k);
+    if(d === undefined){ d = watAbstand(Math.round(x), Math.round(z)); watMerk.set(k, d); }
+    return d;
+  };
   seabedY = function(x, z, islands){ const r = bedOrig.apply(this, arguments);
     if(islands || locale !== 'earth' || eigeneWelt()) return r;      // Raster des Meeresbodens: unveraendert (Leistung)
-    const g = watGrund(x, z); return g !== null ? Math.min(r, g) : r; };
+    const d = watAbstandGemerkt(x, z); if(d === 0 || d === Infinity) return r;
+    return Math.min(r, seaYAt(x, z) - WAT_TIEF * (d / WAT_W) * 0.98); };   // wie watGrund
 }
 story.watEigeneWelt = () => story.etappe >= 2 && story.etappe <= 4;
 
