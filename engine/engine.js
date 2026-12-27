@@ -223,6 +223,25 @@ function seaUpdateEvery(){
   for(const [grenze, n] of SEA_LOD) if(y < grenze) return n;
   return 8;
 }
+// Normalen eines regelmaessigen Gitters direkt aus den Nachbarhoehen (links/rechts, vorn/hinten) statt computeVertexNormals.
+// Das laeuft ueber alle Dreiecke und kostete hier jedes Bild mehrere ms (27.12.2026, gemessen beim Surfen im Finale: Meer
+// und Wellennetz zusammen ueber ein Viertel der Spiellogik). Fuer PlaneGeometry nach rotateX(-PI/2): Index i = iz * n1 + ix,
+// x waechst mit ix (Abstand sx), z mit iz (Abstand sz), Oberseite = +y. Am Rand einseitige Differenz. Im Mittel weicht das
+// Ergebnis um 0,04 Grad von computeVertexNormals ab (gemessen am Surf-Wellennetz).
+function gitterNormalen(geo, n1, sx, sz){
+  const P = geo.attributes.position, N = geo.attributes.normal, pA = P.array, nA = N.array, rows = P.count / n1;
+  for(let iz = 0; iz < rows; iz++){
+    const z0 = iz > 0 ? iz - 1 : iz, z1 = iz < rows - 1 ? iz + 1 : iz, dz = (z1 - z0) * sz;
+    for(let ix = 0; ix < n1; ix++){
+      const x0 = ix > 0 ? ix - 1 : ix, x1 = ix < n1 - 1 ? ix + 1 : ix, i = iz * n1 + ix;
+      const gx = (pA[(iz * n1 + x1) * 3 + 1] - pA[(iz * n1 + x0) * 3 + 1]) / ((x1 - x0) * sx);
+      const gz = (pA[(z1 * n1 + ix) * 3 + 1] - pA[(z0 * n1 + ix) * 3 + 1]) / dz;
+      const l = 1 / Math.sqrt(gx * gx + 1 + gz * gz);
+      nA[i * 3] = -gx * l; nA[i * 3 + 1] = l; nA[i * 3 + 2] = -gz * l;
+    }
+  }
+  N.needsUpdate = true;
+}
 function updateSea(dt){
   seaTime += dt;
   // seaTime laeuft IMMER weiter (die Wellen wandern also korrekt), auch wenn das Gitter diesen
@@ -263,7 +282,14 @@ function updateSea(dt){
   }
   seaPos.needsUpdate = true;
   seaCol.needsUpdate = true;
-  seaGeo.computeVertexNormals();   // damit das Licht auf den Wellen schimmert
+  gitterNormalen(seaGeo, SEA_SEG + 1, SEA_STEP, SEA_STEP);   // damit das Licht auf den Wellen schimmert
+}
+// Vergleich mit computeVertexNormals (nur fuer Tests): groesster und mittlerer Winkel in Grad
+function normalenTest(geo, neu){
+  const a = Float32Array.from(geo.attributes.normal.array); geo.computeVertexNormals();
+  const b = geo.attributes.normal.array, n = a.length / 3; let max = 0, sum = 0;
+  for(let i = 0; i < n; i++){ const d = Math.min(1, a[i*3]*b[i*3] + a[i*3+1]*b[i*3+1] + a[i*3+2]*b[i*3+2]), w = Math.acos(d) * 180 / Math.PI; sum += w; if(w > max) max = w; }
+  if(neu) neu(); return { maxGrad: +max.toFixed(2), mittelGrad: +(sum / n).toFixed(3) };
 }
 
 // ---------- Meeresboden (Unterwasserwelt) ----------------------------------------------------

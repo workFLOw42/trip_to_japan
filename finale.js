@@ -31,13 +31,21 @@ const L = () => story.e6;
 
 // Fuji-Oberflaeche am Modell. Das Modell ist am Hang hoeher als die Formel fujiY (etappe6.js): auf halbem Radius ~870 statt 640 m.
 const _ray = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3(0, -1, 0);
+// Seit 27.12.2026 aus dem Dreiecks-Zellenraster der Engine (buildTriIndex) statt per Raycast. Live-Befund: „das Surfen am
+// Ende ruckelt auch noch ganz schoen". Gemessen (C:\tmp\sfg\mondruckeln, prof_surf): gut 40 % der Spiellogik waren Raycasts
+// gegen das ganze Fuji-Modell, vor allem aus woelfeSchritt (3 Abfragen je Wolf und Bild, auch wenn Samu am Strand ist), dazu
+// hitsBuilding und die Wolken. Der Fuji steht fest (etappe6.js baueFuji), das Raster wird beim ersten Aufruf einmal gebaut.
+let _fujiIdx = null, _fujiIdxM = null;
 function fujiMeshY(x, z){
   const F = L().FUJI, m = story.e6fujiMesh;
   if(!m || Math.hypot(x - F.x, z - F.z) > F.r) return -Infinity;
-  _o.set(x, 5000, z); _ray.set(_o, _d);
-  const h = _ray.intersectObject(m, false);
-  return h.length ? h[0].point.y : -Infinity;
+  if(_fujiIdxM !== m){ m.updateWorldMatrix(true, false); _fujiIdx = buildTriIndex(m, 24); _fujiIdxM = m; }
+  const y = sampleTriIndex(_fujiIdx, x, z);
+  return y === null ? -Infinity : y;
 }
+// Vergleich mit dem alten Raycast (nur fuer Tests)
+story.finaleFujiYRay = (x, z) => { const m = story.e6fujiMesh; if(!m) return -Infinity; m.updateWorldMatrix(true, false);
+  _o.set(x, 5000, z); _ray.set(_o, _d); const h = _ray.intersectObject(m, false); return h.length ? h[0].point.y : -Infinity; };
 story.finaleFujiY = fujiMeshY;
 let pyI = 0;                                              // zuletzt gefundener Abschnitt (Suche lokal von dort)
 function pisteYschnell(x, z){
@@ -1290,8 +1298,12 @@ function wellenMesh(){
     if(nahFels && p > 0.3){ const s = felsSchaum(x, z); if(s > 0) _wc.lerp(_ws, s); }                // an den Felsen bricht sie weiss
     C.setXYZ(i, _wc.r, _wc.g, _wc.b);
   }
-  P.needsUpdate = true; C.needsUpdate = true; m.geometry.computeVertexNormals();
+  P.needsUpdate = true; C.needsUpdate = true;
+  // Normalen direkt aus dem Gitter statt computeVertexNormals (engine.js gitterNormalen): das lief jedes Bild ueber alle
+  // 30.000 Dreiecke und war beim Surfen der groesste Einzelposten der Spiellogik (27.12.2026, prof_surf_nach).
+  gitterNormalen(m.geometry, N1, welle.SX, welle.SZ);
 }
+story.surfNormalenTest = () => welle.mesh ? normalenTest(welle.mesh.geometry, () => gitterNormalen(welle.mesh.geometry, welle.NX1, welle.SX, welle.SZ)) : null;   // nur fuer Tests
 // ---- Surfen starten / Schritt / Waschgang / aussteigen ----------------------------------------------------------------
 // Surfbrett unter Samu (Live-Befund 14.10.: das Modell hat die Nase auf +Z, Samu schaut nach -Z – deshalb 180° gedreht)
 function surfBrett(g){
