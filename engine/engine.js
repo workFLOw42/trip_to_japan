@@ -9284,6 +9284,10 @@ function preloadSpace(){
     // Uebergang"): gemessen mittlere Helligkeit der Textur 159 gegen 90 beim Kraterboden -> um diesen Faktor dunkler, matt wie er
     g.traverse(o => { if(o.isMesh && /^Plane/.test(o.name) && o.material && o.material.map){
       o.material = o.material.clone(); o.material.color.setScalar(MOND_PLATTE_ANGLEICH); o.material.roughness = 1; o.material.metalness = 0; } });
+    // Suchraster für die genaue Höhe (siehe moonBaseExactY): jetzt steht die Basis noch im Ursprung.
+    g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+    moonBaseIdx = buildTriIndex(g, MOON_BASE_CELL);
+    console.log('Mondbasis-Index:', moonBaseIdx.n, 'Dreiecke in', moonBaseIdx.cells.size, 'Zellen');
     moonBaseObj = g;
   });
   // ISS auf Star-Destroyer-Größe (1200 m). Im Original ist sie nur 120 m groß (gemessen) und war
@@ -9392,9 +9396,15 @@ function preloadGround(key){
 // Dreiecke seiner Zelle. Aufgebaut wird das Raster einmal beim Laden.
 const GROUND_CELL = 24;             // Zellenkante in Metern
 function buildGroundIndex(G){
+  G.idx = buildTriIndex(G.tpl, GROUND_CELL);
+  console.log('Höhenraster-Index', G.tile.toFixed(0), ':', G.idx.n, 'Dreiecke in', G.idx.cells.size, 'Zellen');
+}
+// Dasselbe Suchraster für beliebige Modelle (seit 27.12.2026 auch die Mondbasis). Die Dreiecke liegen
+// in den Weltkoordinaten von root, so wie root beim Aufruf steht (matrixWorld muss aktuell sein).
+function buildTriIndex(root, cell){
   const cells = new Map(), verts = [];
   const p = new THREE.Vector3();
-  G.tpl.traverse(o=>{
+  root.traverse(o=>{
     if(!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
     const pos = o.geometry.attributes.position, idx = o.geometry.index;
     const n = idx ? idx.count : pos.count;
@@ -9407,10 +9417,10 @@ function buildGroundIndex(G){
       }
       const base = verts.length;
       verts.push(tri[0],tri[1],tri[2], tri[3],tri[4],tri[5], tri[6],tri[7],tri[8]);
-      const x0 = Math.floor(Math.min(tri[0],tri[3],tri[6])/GROUND_CELL);
-      const x1 = Math.floor(Math.max(tri[0],tri[3],tri[6])/GROUND_CELL);
-      const z0 = Math.floor(Math.min(tri[2],tri[5],tri[8])/GROUND_CELL);
-      const z1 = Math.floor(Math.max(tri[2],tri[5],tri[8])/GROUND_CELL);
+      const x0 = Math.floor(Math.min(tri[0],tri[3],tri[6])/cell);
+      const x1 = Math.floor(Math.max(tri[0],tri[3],tri[6])/cell);
+      const z0 = Math.floor(Math.min(tri[2],tri[5],tri[8])/cell);
+      const z1 = Math.floor(Math.max(tri[2],tri[5],tri[8])/cell);
       for(let gx = x0; gx <= x1; gx++) for(let gz = z0; gz <= z1; gz++){
         const key = gx + ',' + gz;
         let list = cells.get(key);
@@ -9419,15 +9429,16 @@ function buildGroundIndex(G){
       }
     }
   });
-  G.idx = { cells, v: new Float32Array(verts) };
-  console.log('Höhenraster-Index', G.tile.toFixed(0), ':', (verts.length/9).toFixed(0), 'Dreiecke in', cells.size, 'Zellen');
+  return { cells, cell, v: new Float32Array(verts), n: verts.length/9 };
 }
 // Höhe der Kachelvorlage an (x,z) — der höchste Punkt unter dem Strahl, wie beim Raycast von oben.
 function sampleGroundTpl(G, x, z){
-  if(!G.idx) return null;
-  const list = G.idx.cells.get(Math.floor(x/GROUND_CELL) + ',' + Math.floor(z/GROUND_CELL));
+  return G.idx ? sampleTriIndex(G.idx, x, z) : null;
+}
+function sampleTriIndex(I, x, z){
+  const list = I.cells.get(Math.floor(x/I.cell) + ',' + Math.floor(z/I.cell));
   if(!list) return null;
-  const v = G.idx.v;
+  const v = I.v;
   let top = null;
   for(const b of list){
     const ax=v[b], ay=v[b+1], az=v[b+2], bx=v[b+3], by=v[b+4], bz=v[b+5], cx=v[b+6], cy=v[b+7], cz=v[b+8];
@@ -9441,6 +9452,32 @@ function sampleGroundTpl(G, x, z){
     if(top === null || y > top) top = y;
   }
   return top;
+}
+// Genaue Bodenhöhe an (x,z) in Weltkoordinaten, OHNE three.js-Raycast. Live-Befund 27.12.2026: „ruckelt
+// extrem, gerade wenn er auf dem Mond oder Mars landen will". Gemessen (C:\tmp\sfg\mondruckeln): beim
+// Anflug unter 300 m gingen knapp 90 % der Spiellogik in Raycasts gegen die ganze Bodenkachel (Mars
+// 37.962 Dreiecke) und die Mondbasis, jedes Bild an bis zu 5 Tastpunkten, dazu die Landeplätze und die
+// Füße der Begleiter. Das Zellenraster liefert denselben Wert (höchster Punkt unter dem Strahl) aus
+// der Handvoll Dreiecke einer Zelle. Spiegelung wie in groundHeightAt / updateGroundTiles.
+function groundExactY(key, x, z){
+  const G = GROUNDS[key];
+  if(!G || !G.idx) return null;
+  const T = G.tile;
+  const ix = Math.round(x/T), iz = Math.round(z/T);
+  let lx = x - ix*T, lz = z - iz*T;
+  if(ix & 1) lx = -lx;
+  if(iz & 1) lz = -lz;
+  return sampleTriIndex(G.idx, lx, lz);
+}
+// Dasselbe für die Mondbasis: das Raster entsteht einmal beim Laden (Basis im Ursprung, ungedreht,
+// skaliert), danach wird die Basis nur noch verschoben — also genügt es, ihre Position abzuziehen.
+let moonBaseIdx = null;
+const MOON_BASE_CELL = 8;          // feiner als der Boden: viele kleine Dreiecke an den Aufbauten
+function moonBaseExactY(x, z){
+  if(locale !== 'moon' || !moonBaseObj || !moonBaseObj.visible || !moonBaseIdx) return null;
+  const p = moonBaseObj.position;
+  const y = sampleTriIndex(moonBaseIdx, x - p.x, z - p.z);
+  return (y === null) ? null : y + p.y;
 }
 // Höhenraster aus der ECHTEN Geometrie ausmessen (nicht geschätzt). Mit dem Zellenraster ist eine
 // Zeile so billig, dass acht Zeilen pro Frame passen — nach 16 Frames steht das Raster.
@@ -9521,18 +9558,15 @@ function stepGroundExact(){
   // Ausdehnung des Fahrzeugs steckt schon in vehicleGroundY, das ein eigenes Kreuz von 5 m abtastet.
   for(const [dx, dz] of (eva ? GROUND_PROBES_FOOT : GROUND_PROBES)){
     const px = F.x + dx, pz = F.z + dz;
-    _gFrom.set(px, approx + 400, pz);
-    const tile = G.tiles.get(Math.round(px/T) + ',' + Math.round(pz/T));
-    if(tile){
-      _gRay.set(_gFrom, _gDown);
-      const hit = _gRay.intersectObject(tile, true);
-      if(hit.length && (best === null || hit[0].point.y > best)) best = hit[0].point.y;
+    // Zellenraster statt Raycast (siehe groundExactY) — gleicher Wert, ein Bruchteil der Rechenzeit
+    if(G.tiles.has(Math.round(px/T) + ',' + Math.round(pz/T))){
+      const y = groundExactY(locale, px, pz);
+      if(y !== null && (best === null || y > best)) best = y;
     }
     if(extra && extra.visible){
-      _gRay.set(_gFrom, _gDown);
-      const hit2 = _gRay.intersectObject(extra, true);
-      // höchster Treffer = Oberseite dessen, was direkt darunter liegt (Plattform oder Dach)
-      for(const h of hit2) if(best === null || h.point.y > best) best = h.point.y;
+      // höchster Punkt = Oberseite dessen, was direkt darunter liegt (Plattform oder Dach)
+      const y = moonBaseExactY(px, pz);
+      if(y !== null && (best === null || y > best)) best = y;
     }
   }
   if(best !== null){ groundHitY = best; groundHitX = F.x; groundHitZ = F.z; }
@@ -10865,25 +10899,15 @@ function padSurfaceY(x, z, lift){
   // Strahl auch in dem Frame, in dem die Basis gerade gesetzt wurde.
   const G = GROUNDS[locale];
   if(G && G.tiles){
-    const approx = groundHeightAt(locale, x, z);
-    _padFrom.set(x, approx + 400, z);
+    // Seit 27.12.2026 aus dem Zellenraster (siehe groundExactY): derselbe Wert wie der Raycast, aber
+    // ohne die ganze Kachel und die Mondbasis je Landeplatz und Bild durchzuprüfen (Ruckeln beim
+    // Landeanflug). Die Matrix-Frage oben entfällt damit: das Raster rechnet mit position direkt.
     let best = null;
     const T = G.tile;
-    const tile = G.tiles.get(Math.round(x/T) + ',' + Math.round(z/T));
-    if(tile){
-      tile.updateMatrixWorld(true);
-      _padRay.set(_padFrom, _padDown);
-      const hit = _padRay.intersectObject(tile, true);
-      if(hit.length) best = hit[0].point.y;
-    }
+    if(G.tiles.has(Math.round(x/T) + ',' + Math.round(z/T))) best = groundExactY(locale, x, z);
     // Die Mondbasis mitpruefen: die Schiffe landen auf ihrer Flaeche, nicht auf dem Kraterboden.
-    if(locale === 'moon' && moonBaseObj && moonBaseObj.visible){
-      moonBaseObj.updateMatrixWorld(true);
-      _padRay.set(_padFrom, _padDown);
-      for(const h of _padRay.intersectObject(moonBaseObj, true)){
-        if(best === null || h.point.y > best) best = h.point.y;
-      }
-    }
+    const yb = moonBaseExactY(x, z);
+    if(yb !== null && (best === null || yb > best)) best = yb;
     if(best !== null) return best;
   }
   // Rueckfall wie bisher: Hoehenprofil der Basis bzw. das Raster, mit Aufschlag gegen die

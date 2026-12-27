@@ -449,11 +449,10 @@ function bodenGenau(x, z){
   const key = Math.round(x * 4) + ',' + Math.round(z * 4);
   if(bodenCache.has(key)) return bodenCache.get(key);
   const T = G.tile, tile = G.tiles.get(Math.round(x / T) + ',' + Math.round(z / T)); if(!tile) return null;
-  _bVon.set(x, 4000, z); _bRay.set(_bVon, _bAb);
-  let y = null;
-  const hit = _bRay.intersectObject(tile, true); if(hit.length) y = hit[0].point.y;
-  if(locale === 'moon' && typeof moonBaseObj !== 'undefined' && moonBaseObj && moonBaseObj.visible){   // Plattform der Basis
-    const h2 = _bRay.intersectObject(moonBaseObj, true); for(const h of h2) if(y === null || h.point.y > y) y = h.point.y; }
+  // Zellenraster der Engine statt Raycast (27.12.2026, Ruckeln beim Landen: Raycast gegen die ganze Kachel je Fuss)
+  let y = groundExactY(locale, x, z);
+  const yb = moonBaseExactY(x, z);                                // Plattform der Basis
+  if(yb !== null && (y === null || yb > y)) y = yb;
   if(y === null) return null;                                     // Kachel da, aber kein Treffer: nicht merken
   if(bodenCache.size > 4000) bodenCache.clear();
   bodenCache.set(key, y);
