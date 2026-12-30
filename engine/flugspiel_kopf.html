@@ -2,7 +2,26 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>html, body { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }</style>
+<script>
+// Tablet-Schutz (Live-Befund 30.12.2026, Android/PWA): Chrome nimmt Controller-Tasten als Browser-Tasten (Y oeffnete das Kontextmenue,
+// andere Kombinationen zoomten das Bild bis auf einen winzigen Rest im Rahmen), solange die Seite den Controller nicht selbst abfragt –
+// das Spiel tut das erst nach dem Laden. Darum hier ganz am Anfang: Controller sofort und laufend abfragen, Kontextmenue und Zoom sperren.
+(function(){
+  'use strict';
+  if(navigator.getGamepads){ const ab = () => { try { navigator.getGamepads(); } catch(e){} }; ab(); setInterval(ab, 100); addEventListener('gamepadconnected', ab); }
+  const weg = (e) => { if(e.cancelable) e.preventDefault(); };
+  addEventListener('contextmenu', weg, { capture: true });
+  for(const t of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) addEventListener(t, weg, { capture: true, passive: false });
+  addEventListener('touchmove', (e) => { if(e.touches && e.touches.length > 1) weg(e); }, { capture: true, passive: false });
+  addEventListener('wheel', (e) => { if(e.ctrlKey) weg(e); }, { capture: true, passive: false });
+  addEventListener('keydown', (e) => {
+    if((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0', 'Add', 'Subtract'].includes(e.key)) weg(e);                  // Zoom-Kuerzel
+    if(e.key === 'ContextMenu' || /^(Game|Gamepad)/.test(e.key) || /^(Game|Gamepad)/.test(e.code || '')) weg(e);  // Controller als Taste
+  }, { capture: true });
+})();
+</script>
 <title>Flugspiel</title>
 <meta name="theme-color" content="#87b8e8">
 <meta name="mobile-web-app-capable" content="yes">
