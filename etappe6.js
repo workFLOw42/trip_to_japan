@@ -327,9 +327,9 @@ function ladeSurfbrett(g){
     if(!e6()) return;
     const h = new THREE.Group(), m = gl.scene; h.add(m);
     m.rotation.x = -Math.PI / 2 + 0.2;                // Nase (+Z) nach oben, leicht nach hinten gelehnt
-    h.position.set(SURF.x, ISLAND_Y - 0.25, SURF.z);   // ~25 cm im Sand
+    h.position.set(SURF.x, ISLAND_Y - 0.5, SURF.z);    // ~50 cm im Sand (passend zur Groesse)
     h.rotation.y = -Math.PI / 2;                       // Deck (Muster) zum Land, also zum Spieler, der vom Strand kommt
-    h.scale.setScalar(1.5);                            // als Wahrzeichen am Strand sonst kaum zu sehen
+    h.scale.setScalar(3);                              // als Wahrzeichen am Strand sonst kaum zu sehen (1,5x; Live-Wunsch 01.01.2027: 3x wie im Flugspiel)
     g.add(h); surf.obj = h;
   }, (e) => console.warn('Surfbrett-GLB', e));
 }
