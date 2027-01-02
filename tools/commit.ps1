@@ -8,6 +8,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 git add -A
+& (Join-Path $PSScriptRoot 'ladeliste.ps1')   # Groessen fuer den Ladebalken (ladeliste.js)
+if(Test-Path ladeliste.js){ git add ladeliste.js }
 $staged = git diff --cached --name-only
 if(-not $staged){ 'Nichts zu committen.'; exit 0 }
 $relevant = $staged | Where-Object { $_ -notmatch '^([^/]*\.md|\.gitignore|\.nojekyll|sw\.js|tools/.*|models/.*)$' }

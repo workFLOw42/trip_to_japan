@@ -1,1 +1,36 @@
 <div id="ladebild" style="position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1d3a66,#050a18);color:#fff;font-family:system-ui,sans-serif;text-align:center;user-select:none;transition:background .8s"><div style="font-size:52px;font-weight:700;letter-spacing:1px">Reise nach Japan</div><div style="font-size:clamp(16px,2.6vw,22px);margin-top:10px;opacity:.85">Ein Sommer ohne Eltern</div><div id="ladeknopf" style="height:210px;margin-top:34px;display:flex;flex-direction:column;align-items:center"><div style="font-size:16px;opacity:.75">wird geladen …</div></div></div>
+<div id="ladebalken" style="position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:55;display:flex;flex-direction:column;align-items:center;color:#fff;font-family:system-ui,sans-serif;text-align:center;user-select:none;pointer-events:none;transition:opacity .6s"><div style="width:min(70vw,420px);height:14px;border-radius:8px;background:rgba(255,255,255,.22);box-shadow:0 1px 6px rgba(0,0,0,.35);overflow:hidden"><div id="ladefuell" style="width:0;height:100%;border-radius:8px;background:#fff;transition:width .25s"></div></div><div id="ladezahl" style="font-size:clamp(14px,2.1vw,18px);margin-top:8px;opacity:.9;font-variant-numeric:tabular-nums"></div></div>
+<script src="ladeliste.js"></script>
+<script>
+// Ladebalken wie im Flugspiel: "x von y MB". Die Groessen stehen in ladeliste.js (tools/ladeliste.ps1, beim Commit ueber
+// tools/commit.ps1). Gezaehlt wird jedes fertig geladene Skript (geht immer, auch per file://) und, falls der Service Worker
+// meldet, was von einer Datei schon da ist. Der Balken steht ausserhalb von #ladebild (story.js zeichnet das neu) und geht weg,
+// sobald dort der Start-Knopf bzw. das Menue erscheint oder das Ladebild verschwindet.
+(function(){
+  var L = window.LADELISTE || { gesamt: 0, dateien: {} }, fertig = {}, teil = {}, summe = 0, zuletzt = '';
+  var basis = location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '');
+  var mb = function(b){ return (b / 1048576).toFixed(0); };
+  function zeigen(){
+    if(!L.gesamt) return;
+    var g = summe; for(var n in teil) if(!fertig[n]) g += Math.min(teil[n], L.dateien[n] || 0);
+    g = Math.min(g, L.gesamt);
+    var f = document.getElementById('ladefuell'), z = document.getElementById('ladezahl'); if(!f || !z) return;
+    var t = mb(g) + ' von ' + mb(L.gesamt) + ' MB'; if(t === zuletzt) return; zuletzt = t;
+    f.style.width = (100 * g / L.gesamt).toFixed(1) + '%'; z.textContent = t;
+  }
+  function name(src){ src = src.split('#')[0].split('?')[0]; return decodeURIComponent(src.indexOf(basis) === 0 ? src.slice(basis.length) : src.split('/').pop()); }
+  function geladen(n){ if(!L.dateien[n] || fertig[n]) return; fertig[n] = 1; summe += L.dateien[n]; zeigen(); }
+  document.addEventListener('load', function(e){ var s = e.target; if(s && s.tagName === 'SCRIPT' && s.src) geladen(name(s.src)); }, true);
+  if(navigator.serviceWorker){
+    navigator.serviceWorker.addEventListener('message', function(e){ var d = e.data; if(d && d.fs === 'laden' && L.dateien[d.name]){ teil[d.name] = d.geladen; zeigen(); } });
+    try { navigator.serviceWorker.startMessages(); } catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded', function(){ summe = L.gesamt; zeigen(); var z = document.getElementById('ladezahl'); if(z && L.gesamt) z.textContent = mb(L.gesamt) + ' MB geladen – die Welt wird gebaut …'; });
+  var weg = setInterval(function(){
+    var lb = document.getElementById('ladebild'), b = document.getElementById('ladebalken'); if(!b){ clearInterval(weg); return; }
+    if(!lb || lb.querySelector('button')){ clearInterval(weg); b.style.opacity = '0'; setTimeout(function(){ b.remove(); }, 700); }
+  }, 250);
+  if(!L.gesamt){ var b0 = document.getElementById('ladebalken'); if(b0) b0.style.display = 'none'; }
+  zeigen();
+})();
+</script>
