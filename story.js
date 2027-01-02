@@ -54,6 +54,8 @@ if('serviceWorker' in navigator){
     // Erste Installation: der SW uebernimmt die Seite per clients.claim() – das ist kein Update.
     // Jede weitere Uebernahme schon.
     let warSchonGesteuert = !!navigator.serviceWorker.controller;
+    // dauerhafter Speicher: sonst darf der Browser bei knappem Platz alle Caches der Adresse loeschen (dann laedt alles neu)
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
       updateBeobachten(reg.installing || reg.waiting);             // die Registrierung prueft beim Laden selbst – laeuft es schon?
       reg.addEventListener('updatefound', () => updateBeobachten(reg.installing));

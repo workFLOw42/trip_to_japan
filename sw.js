@@ -5,7 +5,7 @@
      schickt max-age=600, sonst kaeme bis zu 10 min lang die alte Datei in den neuen Cache).
    - MODELLE (gross, > 100 MB *_glb.js): eigene Version, zaehlt nur hoch, wenn sich ein Modell
      aendert. So muss nicht bei jedem Update alles neu geladen werden. */
-const CACHE   = 'reise-nach-japan-v140';
+const CACHE   = 'reise-nach-japan-v141';
 const MODELLE = 'reise-nach-japan-modelle-v20';
 
 /* Kern-Dateien: sofort bei der Installation cachen. */
@@ -60,7 +60,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MODELLE).map((k) => caches.delete(k))))
+      // nur die eigenen Caches: die anderen Spiele (Flugspiel, Das Geheimland) liegen unter derselben Adresse
+      // (workflow42.github.io) und teilen sich den Speicher – deren Caches bleiben unangetastet
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('reise-nach-japan-') && k !== CACHE && k !== MODELLE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
