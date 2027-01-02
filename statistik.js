@@ -64,7 +64,7 @@ const ZEITNAME = [['startsequenz', 'Schnellste Startsequenz'], ['startsequenzKur
 // "Neuer Rekord!" steht in einer eigenen Spalte rechts neben dem Wert (Live-Wunsch 19.10.2026: alle Zeiten rechtsbuendig
 // untereinander, der Rekord daneben). Werte mit Rekord sind deshalb [Text, true]; zeile() bekommt das als drittes Feld.
 const REKORD = 'Neuer Rekord!';
-const SPORT = [['fall', 'Fallschirmspringen'], ['snow', 'Snowboarden'], ['surf', 'Surfen']];
+const SPORT = [['fall', 'Fallschirmspringen'], ['snow', 'Snowboarden'], ['surf', 'Surfen'], ['skate', 'Skateboard']];
 function sek(s){ return s < 60 ? s.toFixed(2).replace('.', ',') + ' s' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') + ' min'; }
 function tage(t){ return t === 1 ? '1 Tag' : t + ' Tage'; }
 // Bloecke: [[Ueberschrift, [[Name, Wert], ...]], ...] – leere Bloecke fallen weg

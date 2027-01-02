@@ -6,7 +6,7 @@
    nach dem Push noch die alte Datei, wird sie nicht gemerkt).
    Das Flugspiel und die anderen Spiele liegen unter derselben Adresse (workflow42.github.io) und teilen sich den Speicher:
    aufgeraeumt werden nur Caches mit dem eigenen Praefix. */
-const CACHE = 'reise-nach-japan-v144';
+const CACHE = 'reise-nach-japan-v145';
 const DATEI_CACHE = 'reise-nach-japan-dateien';
 const PRAEFIX = 'reise-nach-japan-';
 
@@ -15,7 +15,7 @@ const DATEIEN = {
   "abspann.js": ["32fdd57c9680ac76da8ec4349a51a46bb14a4795", 0],
   "alien_glb.js": ["d698e3262574e830e56d7552425e8f8798043828", 5299851],
   "aliens.js": ["0e6842d68c8c91b2a0165b945db738f9a7140439", 13616],
-  "begleiter.js": ["76a631ba8f520224e0cbd60b36c3404836243d0f", 42410],
+  "begleiter.js": ["cd5e4ae724aa62d13a7daab98d452281155ff7d2", 42821],
   "bellen_snd.js": ["d0851c6a673dc2cafffdad0da853e05302b2eb2f", 44145],
   "campfire_glb.js": ["12b8c6365287953a420b45f39347e7e83e03036c", 1233638],
   "engine/airbus_glb.js": ["86c24c7c2c0139356e3c2ff6f2e37d356b0f061e", 604446],
@@ -86,12 +86,12 @@ const DATEIEN = {
   "haeuser.js": ["cb7d613b3adc9b187837a5b21dab767f72b8be8b", 26607],
   "hafen_glb.js": ["2808361102da313c90962c9776f4cbe6c11c3707", 4527477],
   "hund_glb.js": ["fa876c0d3de16e8623914dd9ffe13e9230904a48", 5821369],
-  "index.html": ["d99bcbc84b64830c24596ff3f09033b7691f16b3", 24211],
+  "index.html": ["1f7edb3e716d6ee9ec2e31a9606639a64e1624af", 24281],
   "joshi_glb.js": ["d4ce5e2de79dd3a3a3e06d41ce1be2c9ac20c8d8", 4538365],
   "kamel_glb.js": ["c06c94f83baee2d8a40af043317f9da4a90ac4cc", 2302739],
   "krokodil_glb.js": ["9e56d1a380f3dfb105447f69f6ad25baeea03ba8", 10737872],
   "kulisse.js": ["f6aae8a13f8506c67f1b2d4b00536233806c696b", 4198],
-  "ladeliste.js": ["b7ddafe6a7d456b346f118e589fe37662e442416", 2718],
+  "ladeliste.js": ["453f99201d1147f4473cc0eac8e2f473e8279778", 2757],
   "meeresschildkroete_glb.js": ["f0399c583e17e85eabedb9898a0fc1ce94235a6f", 2001563],
   "moewe_glb.js": ["e9f76389388606ab18282b492f89f9e165cb0d34", 2770115],
   "musik_snd.js": ["21793c608fda2b3bc3c7582ae8b54fabac9f6dea", 16890556],
@@ -102,10 +102,12 @@ const DATEIEN = {
   "samurai_glb.js": ["b057772f394151c9693bc3789f6df108eb93c98e", 4661083],
   "schritte_snd.js": ["27e396325e973bb662c761781bbce59fe13b0bed", 140809],
   "shiba_glb.js": ["1c9a98fa4395c9a0d8880de77fcf2653eea40dca", 1670637],
+  "skate.js": ["924f9f3bbd4301ee2a63a756b59a51d230c31867", 15205],
+  "skate_glb.js": ["dab734c094c7cf8b1a1d532f1506d9841fe5a20e", 133628],
   "snowboard_glb.js": ["e18778ebe600a8e63d9ffcc566c669846cfd6bf4", 2841995],
   "spuren.js": ["0e098a16326d1bff118bed189b33de48ed4846b0", 14866],
-  "statistik.js": ["deb7c699b4bccc11fd58152ea98a51c03390fb6a", 8356],
-  "story.js": ["c97d48496bb535bd6a75860a295d26b3247cf2f9", 238788],
+  "statistik.js": ["0233a55d64cbbbf21d662488dcf34e86ec988425", 8381],
+  "story.js": ["280c2bbd4c245eb17dd09f48cba3d819c5a52bd0", 239757],
   "strandfreunde.js": ["e62f5b3550aca7d69bff7030106fbab6d5280e90", 44867],
   "surfboard_glb.js": ["41bf32ae91ebe9523133c9125e631174ba966a3f", 951295],
   "tanz_snd.js": ["abfd2c920b702a3dad8ad02f21aa7cff0f7740c9", 1650846],

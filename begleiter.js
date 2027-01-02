@@ -34,6 +34,10 @@ const STREIF_R = 8, STREIF_MAX = 15, NACHHOLEN = 60;
 // ein wenig vorne weg; aendert Samu die Richtung, muss er halt schnell ueberholen") – nur kurz, und sobald Samu an ihm
 // vorbei ist oder woanders hinlaeuft (er liegt nicht mehr VOR ihm), bricht er ab und sprintet wieder nach vorn.
 const HUND_SPRINT = 9.5;                   // m/s, wenn er hinter dem laufenden Samu liegt (Samu rennt 6)
+// Skateboard (skate.js, Live-Wunsch 02.01.2027: "Barki soll sich beim Skaten gleich wie beim Laufen verhalten"): dann zaehlt Samus
+// echtes Tempo statt des Stick-Ausschlags, und der Sprint waechst mit (das Brett faehrt bis 80 km/h)
+function samuV(lauf){ const s = story.skate; if(s && s.an) return Math.abs(s.v); return lauf > 0.5 ? EVA_SPEED * lauf : EVA_SPEED * 0.3 * lauf / 0.5; }
+function sprint(evaV){ return evaV > EVA_SPEED ? evaV + 3.5 : Math.min(HUND_SPRINT, 3.5 + evaV); }
 // Live-Wunsch 19.10.2026: "Barki kann einfach immer ca. 5 bis 10 m Vorsprung haben". Laeuft Samu, haelt Barki einen Platz
 // VORAUS_MIN..VORAUS_MAX vor ihm in Laufrichtung (die zeigt der Stick: eva.yaw), leicht zur Seite versetzt und ab und zu
 // wechselnd; dort schnuppert er, faellt er zurueck, sprintet er wieder vor. Liegt in Laufrichtung ein Einstieg (Y: Ring,
@@ -214,7 +218,7 @@ function laufe(dt, zx, zz, tempo){
   const nx = hp.x + Math.sin(hund.yaw) * s, nz = hp.z + Math.cos(hund.yaw) * s;
   hund.blockiert = !schrittFrei(hp, nx, nz);
   if(!hund.blockiert){ hp.x = nx; hp.z = nz; if(!laeuft(HA.springen)) anim(tempo >= 3.5 ? HA.rennen : HA.gehen, 0.2);
-    const a = hund.acts[hund.cur]; if(a && (hund.cur === HA.gehen || hund.cur === HA.rennen)) a.timeScale = klemme(tempo / (hund.cur === HA.rennen ? 6 : 1.4), 0.6, 1.4); }
+    const a = hund.acts[hund.cur]; if(a && (hund.cur === HA.gehen || hund.cur === HA.rennen)) a.timeScale = klemme(tempo / (hund.cur === HA.rennen ? 6 : 1.4), 0.6, hund.cur === HA.rennen ? 2.5 : 1.4); }
   else if(!geht(soll)){ hund.ziel = null; if(!laeuft(HA.springen)) anim(HA.stehen, 0.3); }
   else hund.blockiert = false;
   return d;
@@ -376,7 +380,7 @@ function samuKnien(an){
 }
 function darfKnien(){
   return samuZuFuss() && eva.onGround && !(story.schwimm && story.schwimm.aktiv) && story.phase !== 'reise' && story.phase !== 'platzhalter'
-    && !imFinale() && !(story.tricks && story.tricks.aktiv) && (!story.intro || story.intro.phase === 'aus' || story.intro.phase === 'frei')
+    && !imFinale() && !(story.tricks && story.tricks.aktiv) && !(story.skate && story.skate.an) && (!story.intro || story.intro.phase === 'aus' || story.intro.phase === 'frei')
     && !(document.getElementById('hint') && document.getElementById('hint').classList.contains('show'));
 }
 
@@ -469,7 +473,7 @@ function update(dt){
     if(stehtAuf() || laeuft(HA.springen)){ /* fertig aufstehen / springen */ }
     else if((T.ausschlag || 0) > 0.05 && eva.onGround){ voraus(dt, g, hp, T.ausschlag); }
     else if(dSamu > STREIF_MAX){
-      const h = neben(-2.2, 1.2); laufe(dt, h.x, h.z, HUND_SPRINT); hund.ziel = null; hund.warte = 0.4; hund.tun = null;   // aufholen (vorher 7 m/s: kaum schneller als Samu)
+      const h = neben(-2.2, 1.2); laufe(dt, h.x, h.z, sprint(samuV(T.ausschlag || 0))); hund.ziel = null; hund.warte = 0.4; hund.tun = null;   // aufholen (vorher 7 m/s: kaum schneller als Samu)
     } else if(hund.ziel){
       const lauf = T.ausschlag || 0, Z = hund.ziel;
       let tempo = Z.tempo;
@@ -477,8 +481,8 @@ function update(dt){
         const q = neben(Z.mit.vor, Z.mit.quer); Z.x = q.x; Z.z = q.z;            // mit Samu mitwandern
         // liegt er hinter Samu (Ziel vor ihm und weiter weg), sprinten – sonst haelt er das Tempo von Samu nie
         const fx = -Math.sin(eva.yaw), fz = -Math.cos(eva.yaw), hinten = (hp.x - g.x) * fx + (hp.z - g.z) * fz < Z.mit.vor - 1;
-        const evaV = lauf > 0.5 ? EVA_SPEED * lauf : EVA_SPEED * 0.3 * lauf / 0.5;
-        tempo = Math.max(tempo, hinten ? Math.min(HUND_SPRINT, evaV + 3.5) : evaV + 0.5);
+        const evaV = samuV(lauf);
+        tempo = Math.max(tempo, hinten ? sprint(evaV) : evaV + 0.5);
       }
       const d = laufe(dt, Z.x, Z.z, tempo);
       if(d < 0.3 || (hund.blockiert && (hund.zielT = (hund.zielT || 0) + dt) > 1)){
@@ -507,7 +511,7 @@ function voraus(dt, g, hp, lauf){
   const V = hund.voraus || (hund.voraus = { vor: 7, quer: VORAUS_QUER, wechsel: 3, schnuppern: 0 });
   const blick = barkiBlick(V, dt);                          // Samus Richtung, wie Barki sie wahrnimmt (Schrecksekunde)
   const fx = -Math.sin(blick), fz = -Math.cos(blick);
-  const evaV = lauf > 0.5 ? EVA_SPEED * lauf : EVA_SPEED * 0.3 * lauf / 0.5;
+  const evaV = samuV(lauf);
   // Einstieg in Laufrichtung voraus?
   let ein = null, bestD = EINSTIEG_SICHT;
   for(const e of (story.einstiege ? story.einstiege() : [])){
@@ -523,7 +527,7 @@ function voraus(dt, g, hp, lauf){
     const q = freierPlatz(g.x + dx / d * ab + dz / d * 1.2, g.z + dz / d * ab - dx / d * 1.2) || { x: g.x + dx / d * ab, z: g.z + dz / d * ab };
     if(hund.sitzt){ hund.yaw += klemme(winkelDiff(hund.yaw, Math.atan2(g.x - hp.x, g.z - hp.z)), -3 * dt, 3 * dt); return; }   // wartet, schaut zu Samu
     if(stehtAuf()) return;
-    const w = laufe(dt, q.x, q.z, Math.min(HUND_SPRINT, evaV + 3.5));
+    const w = laufe(dt, q.x, q.z, sprint(evaV));
     if(w < 0.4 || (hund.blockiert && w < FUSS_NAH * 2)) setzen();
     return;
   }
@@ -541,7 +545,7 @@ function voraus(dt, g, hp, lauf){
     V.schnuppern = 0;                                       // zu weit zurueck: weiter
   }
   // hinten (unter dem Platz): sprinten, sonst knapp ueber Samus Tempo, damit er nicht davonzieht
-  const tempo = vorJetzt < V.vor - 1.5 ? Math.min(HUND_SPRINT, evaV + 3.5) : Math.max(1.6, evaV + 0.6);
+  const tempo = vorJetzt < V.vor - 1.5 ? sprint(evaV) : Math.max(1.6, evaV + 0.6);
   const d = laufe(dt, q.x, q.z, tempo);
   if(d < 0.6 && Math.random() < dt * 0.5) V.schnuppern = 0.8 + Math.random() * 1.2;   // ab und zu am Platz schnuppern
 }

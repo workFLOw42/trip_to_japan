@@ -420,6 +420,7 @@ function preloadSamu(){
   }, (err) => { console.warn('Samu-GLB Ladefehler:', err); });
 }
 
+story.samuAnim = (n, b) => samuAnim(n, b);       // skate.js
 function samuAnim(name, blend){
   if(samu.cur === name || !samu.acts[name]) return;
   const a = samu.acts[name];
@@ -451,6 +452,7 @@ function hookSamu(){
 //   L3 (linken Stick druecken) / M halten = Moonwalk – gelaufen wird dabei mit dem linken Stick
 // Am Fahrzeug bleibt Y Einsteigen. Tanz/Twirl spielen einmal ab; Stick bewegen bricht sie ab.
 const GEH_MAX = 0.3;          // Anteil von EVA_SPEED bei 50 % Stick (≈ 1,8 m/s)
+story.gehMax = GEH_MAX;                              // skate.js
 // Live-Wunsch 14.10.2026: X = Hip Hop Dancing (statt Silly Dancing). Evade und Twirl sind Spruenge und laufen immer
 // ganz durch; der 18 s lange Tanz bleibt mit dem Stick jederzeit abbrechbar.
 const TRICK_CLIP = { tanz: 'dance_hiphop', twirl: 'butterfly_twirl', evade: 'aerial_evade' };
@@ -557,6 +559,8 @@ story.kameraZurueck = function(){
   return tricks.ausschlag > 0.05 || tricks.moon || !eva.onGround;
 };
 function samuTasten(){
+  // Skateboard (skate.js): A/X/Y/Moonwalk gelten auf dem Brett nicht – und im Bild nach dem Absteigen nicht
+  if(story.skateTasten && story.skateTasten()){ tricks.prev = trickTasten(); for(const n in getippt) delete getippt[n]; return; }
   // Tricks ueberall, wo Samu zu Fuss ist – auch auf Mond und Mars (dort springt er dank geringer
   // Schwerkraft viel hoeher). Gesperrt nur hinter dem Platzhalter-Schild und waehrend des Globus.
   if(!eva || eva.rover || eva.boat || sw.aktiv || !steuerbar() || story.phase === 'platzhalter' || story.phase === 'reise'){
@@ -615,6 +619,7 @@ function schrittTon(){
 }
 function updateSamu(dt){
   if(!samu.mixer) return;
+  if(story.skateSamu && story.skateSamu(dt)) return;   // auf dem Skateboard: eigene Haltung (skate.js)
   samu.mixer.update(dt);
   if(!eva || !eva.group || samu.obj.parent !== eva.group) return;
   tricks.dt = dt;
@@ -1342,6 +1347,7 @@ function introEnde(){
 }
 // steuerbar = nach dem Schwenk (frei) oder nach dem Intro (aus)
 function steuerbar(){ return intro.phase === 'aus' || intro.phase === 'frei'; }
+story.steuerbar = steuerbar;
 
 function hookIntro(){
   // Im Intro geht Samu von allein; die Spielereingaben werden ignoriert.
@@ -3475,7 +3481,7 @@ function samuWache(dt){
     + (di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : '') + ' | ' + navigator.userAgent.slice(0, 90);
 }
 
-// ---- Anleitung (D-Pad hoch / H) und Aufgabe (D-Pad links / T) --------------------------------
+// ---- Anleitung (D-Pad hoch / H) und Aufgabe (D-Pad rechts / T) --------------------------------
 // Die Anleitung nutzt das #hint-Overlay der Engine: solange es offen ist, steht das Spiel still.
 // Die Aufgabe ist ein eigenes Fenster im selben Stil und laeuft NICHT als Pause – sonst gewaenne
 // man damit Bedenkzeit (z. B. waehrend der 10 s Startsequenz).
@@ -3490,7 +3496,8 @@ const ANLEITUNG = [
     ['Y', 'Butterfly Twirl · am Fahrzeug: einsteigen'],
     ['im Wasser', 'L-Stick schwimmen · R-Stick vor tauchen · zurück auftauchen'],
     ['D-Pad ↑', 'diese Anleitung (Pause)'],
-    ['D-Pad ←', 'aktuelle Aufgabe (Pause)'],
+    ['D-Pad ←', 'Skateboard holen / absteigen'],
+    ['D-Pad →', 'aktuelle Aufgabe (Pause)'],
     ['D-Pad ↓', 'Ton an (Stimme) / aus (Untertitel)'],
   ]],
   ['⌨️ Tastatur', [
@@ -3502,8 +3509,17 @@ const ANLEITUNG = [
     ['X / Y', 'Hip Hop Dance / Butterfly Twirl'],
     ['Y am Fahrzeug', 'einsteigen (U-Boot: im gelben Ring am Strand)'],
     ['im Wasser', 'Pfeile schwimmen · E tauchen · Q auftauchen'],
+    ['G', 'Skateboard holen / absteigen'],
     ['H / T', 'Anleitung / Aufgabe (Pause)'],
     ['N', 'Ton an (Stimme) / aus (Untertitel)'],
+  ]],
+  ['🛹 Skateboard', [
+    ['RT · W', 'Gas'],
+    ['LT · S', 'bremsen, im Stand rückwärts'],
+    ['L-Stick / Pfeile', 'lenken'],
+    ['A · Leertaste', 'Sprung (Ollie)'],
+    ['R-Stick · Q E I K', 'in der Luft: drehen und Flips'],
+    ['Y · D-Pad ←', 'absteigen (im Wasser ist das Brett weg)'],
   ]],
   ['✈️ Im X-Wing', [
     ['L-Stick / Pfeile', 'lenken, Nase hoch/runter'],
@@ -3599,11 +3615,11 @@ function hookHilfe(){
   document.head.appendChild(st);
   toggleHelp = function(){ zeigeHilfe('anleitung'); };
   addEventListener('keydown', e => { if(e.code === 'KeyT' && !e.repeat) zeigeHilfe('aufgabe'); });
-  // D-Pad links (14) – die Engine wertet es nicht aus, also eigene Flanke
+  // D-Pad rechts (15; Live-Wunsch 02.01.2027, links ruft jetzt das Skateboard) – die Engine ruft dort cycleModel, das im Spiel nichts tut
   let prev = false;
   (function pad(){
     const gp = gamepadIndex !== null ? navigator.getGamepads()[gamepadIndex] : null;
-    const d = !!(gp && gp.buttons[14] && gp.buttons[14].pressed);
+    const d = !!(gp && gp.buttons[15] && gp.buttons[15].pressed);
     if(d && !prev) zeigeHilfe('aufgabe');
     prev = d;
     requestAnimationFrame(pad);

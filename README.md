@@ -130,12 +130,26 @@ darüber die Reise als Strecken, die Trick-Statistik und die Widmung; mit **B** 
 | X | X | Hip Hop Dance (der Hund tollt mit) |
 | Y | Y | Butterfly Twirl · am Fahrzeug: einsteigen |
 | L3 halten + Stick | M halten + Pfeile | Moonwalk |
-| RT / LT im Wasser | E / Q | tauchen / auftauchen |
+| rechter Stick vor / zurück im Wasser | E / Q | tauchen / auftauchen |
 | D-Pad ↑ | H | Anleitung (Pause) |
-| D-Pad ← | T | aktuelle Aufgabe |
+| D-Pad ← | G | Skateboard holen / absteigen |
+| D-Pad → | T | aktuelle Aufgabe |
 | D-Pad ↓ | N | Ton an (Stimme) / aus (Untertitel) |
 
-## Steuerung in Fahrzeugen
+## Skateboard
+
+In jeder Etappe, auch auf Mond und Mars: Das Brett kommt mit D-Pad ← (G) unter Samus Füße. Steuerung wie im Flugspiel:
+
+| Controller | Tastatur | Aktion |
+|---|---|---|
+| RT | W | Gas (bis 80 km/h) |
+| LT | S | bremsen, im Stand langsam rückwärts |
+| linker Stick | Pfeile | lenken |
+| A | Leertaste | Sprung (Ollie) |
+| rechter Stick (in der Luft) | Q / E · I / K | drehen · Flips |
+| Y oder D-Pad ← | Y oder G | absteigen |
+
+Wände, Stege und Grenzen gelten wie beim Laufen. Landet Samu im Wasser oder steht er darin, ist das Brett weg und kann an Land neu geholt werden. Tricks zählen in der Statistik unter 
 
 Gleich belegt wie im [Flugspiel](https://github.com/workFLOw42/flightsimulator):
 
@@ -180,6 +194,7 @@ Spiellogik hängt sich per Wrapper ein. Bekannte Stolperstellen: [ENGINE_RISIKEN
 | `abspann.js` | Reiselog, Abspann, „Ab zum Strand“, Stufe 5 am Strand |
 | `strandfreunde.js` | Joshi und Fuchsi am Fukuoka-Beach |
 | `statistik.js` | Statistiken (Startmenü und Abspann) |
+| `skate.js` | Skateboard zu Fuß in allen Etappen (Modell `skate_glb.js`) |
 | `*_glb.js`, `*_snd.js` | eingebettete Modelle, Musik und Töne |
 | `sw.js`, `manifest.json`, `ladeliste.js` | Offline-Cache, App-Installation, Dateigrößen für den Ladebalken |
 
@@ -226,6 +241,7 @@ NC-Lizenzen bedeuten: **nicht kommerziell** – das Spiel darf mit diesen Werken
 | Werk | Urheber/in | Lizenz | wofür |
 |---|---|---|---|
 | [C-400](https://sketchfab.com/3d-models/c-400-ef4c7b9f505646b7a1d6704d245b9a3e) | **42manako** | CC-BY-NC-4.0 | Transportflugzeug (Nase gedreht) |
+| [Skateboard Free](https://sketchfab.com/3d-models/skateboard-free-ef605aba69b6442cac62bd6277676a76) | **Daniel Moon** | CC-BY-4.0 | Skateboard (auf ~5.400 Dreiecke reduziert) |
 | [Ghost classic](https://sketchfab.com/3d-models/ghost-classic-f02308be0bd74ee99aeffef7eb41e170) | **skalson** | CC-BY-4.0 | Geist an der Schultür (Etappe 1) |
 | [Bactrian Camel (Low Poly)](https://sketchfab.com/3d-models/bactrian-camel-low-poly-1fb4d897df2e4d12ab185302a36b3d5f) | **Nyilonelycompany** | CC-BY-NC-SA-4.0 | Kamel (Wüste, Etappe 2) |
 | [Sea Turtle – Animated Low Poly](https://sketchfab.com/3d-models/sea-turtle-animated-low-poly-d2c766bc36724d5998b62f8b2150acb9) | **WildPoly3D** | CC-BY-NC-4.0 | Meeresschildkröte (Fluss, Etappe 3, unverändert) |

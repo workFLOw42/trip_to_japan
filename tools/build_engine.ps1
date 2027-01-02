@@ -1,4 +1,4 @@
-﻿# Baut die Engine aus dem Flugspiel-Repo nach engine/ und erzeugt index.html.
+# Baut die Engine aus dem Flugspiel-Repo nach engine/ und erzeugt index.html.
 # Aufruf aus dem Projektordner:  powershell -File tools/build_engine.ps1
 # Die Engine bleibt UNVERAENDERT – die Spiellogik haengt sich in story.js per Wrapper ein.
 # Seit 02.11.2026 hat dieses Spiel eine EIGENSTAENDIGE Engine (Nutzer-Entscheidung): engine/engine.js und die Engine-Dateien in engine/
@@ -126,6 +126,8 @@ $out = ($head -join "`n") + "`n" +
   '<script src="tanz_snd.js"></script>' + "`n" +
   '<script src="strandfreunde.js"></script>' + "`n" +
   '<script src="statistik.js"></script>' + "`n" +
+  '<script src="skate_glb.js"></script>' + "`n" +
+  '<script src="skate.js"></script>' + "`n" +
   '<script src="engine/engine.js"></script>' + "`n" +
   "</body>`n</html>`n"
 [IO.File]::WriteAllText((Join-Path $root 'index.html'), $out, $utf8)
