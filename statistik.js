@@ -46,7 +46,7 @@ story.welleGeritten = function(H){
   const k = H >= 30 ? 30 : H >= 20 ? 20 : 15; spiel.monster[k] = (spiel.monster[k] || 0) + 1;
   if(echt()){ const g = laden(); g.monster = g.monster || {}; g.monster[k] = (g.monster[k] || 0) + 1; sichern(g); }
 };
-// Spielende (Abspann bzw. Stufe 5): Reisezeit und Anzahl Spiele, einmal je Spiel
+// Reise geschafft (Ankunft in Fukuoka, etappe6.js; Abspann und Stufe 5 rufen es auch): Reisezeit und Anzahl Spiele, einmal je Spiel
 story.spielZiehen = function(){
   if(spiel.gezogen || !echt() || story.freiesSpiel) return; spiel.gezogen = true;
   const g = laden(), t = story.tage;

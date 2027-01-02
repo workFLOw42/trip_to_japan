@@ -6,7 +6,7 @@
    nach dem Push noch die alte Datei, wird sie nicht gemerkt).
    Das Flugspiel und die anderen Spiele liegen unter derselben Adresse (workflow42.github.io) und teilen sich den Speicher:
    aufgeraeumt werden nur Caches mit dem eigenen Praefix. */
-const CACHE = 'reise-nach-japan-v143';
+const CACHE = 'reise-nach-japan-v144';
 const DATEI_CACHE = 'reise-nach-japan-dateien';
 const PRAEFIX = 'reise-nach-japan-';
 
@@ -70,7 +70,7 @@ const DATEIEN = {
   "etappe4b.js": ["0b947cc3bcd46384b8975de354fcdd797bf35b6d", 38441],
   "etappe5.js": ["1043b73c088c97100669d0a411eaf657be28dd50", 42730],
   "etappe5b.js": ["6c57ba755b69ea6b35ecaf4d3cd9ba96701b679d", 32088],
-  "etappe6.js": ["cae6adc076f63c4465dff81273ae833f94f9ef5a", 54573],
+  "etappe6.js": ["e889405264ed8a60be1bbe2f6f4ee2842278b32c", 54843],
   "etappe6b.js": ["82b6d0586af1d68a14a6429a359b3bdbdd6de0f2", 47059],
   "etappe6c.js": ["e8b67b60b2942c3bec7fe69b2008d85691953557", 31123],
   "finale.js": ["89cf945a13cb6e0fdb2f9a4a0eb2cb2ae54ed781", 144858],
@@ -91,7 +91,7 @@ const DATEIEN = {
   "kamel_glb.js": ["c06c94f83baee2d8a40af043317f9da4a90ac4cc", 2302739],
   "krokodil_glb.js": ["9e56d1a380f3dfb105447f69f6ad25baeea03ba8", 10737872],
   "kulisse.js": ["f6aae8a13f8506c67f1b2d4b00536233806c696b", 4198],
-  "ladeliste.js": ["8fe8fc3054e79accf4f8828d4f1818bd1b094481", 2718],
+  "ladeliste.js": ["b7ddafe6a7d456b346f118e589fe37662e442416", 2718],
   "meeresschildkroete_glb.js": ["f0399c583e17e85eabedb9898a0fc1ce94235a6f", 2001563],
   "moewe_glb.js": ["e9f76389388606ab18282b492f89f9e165cb0d34", 2770115],
   "musik_snd.js": ["21793c608fda2b3bc3c7582ae8b54fabac9f6dea", 16890556],
@@ -104,7 +104,7 @@ const DATEIEN = {
   "shiba_glb.js": ["1c9a98fa4395c9a0d8880de77fcf2653eea40dca", 1670637],
   "snowboard_glb.js": ["e18778ebe600a8e63d9ffcc566c669846cfd6bf4", 2841995],
   "spuren.js": ["0e098a16326d1bff118bed189b33de48ed4846b0", 14866],
-  "statistik.js": ["e3dbd514817d19b2c8dfce5ee3951d9d2f16371f", 8305],
+  "statistik.js": ["deb7c699b4bccc11fd58152ea98a51c03390fb6a", 8356],
   "story.js": ["c97d48496bb535bd6a75860a295d26b3247cf2f9", 238788],
   "strandfreunde.js": ["e62f5b3550aca7d69bff7030106fbab6d5280e90", 44867],
   "surfboard_glb.js": ["41bf32ae91ebe9523133c9125e631174ba966a3f", 951295],

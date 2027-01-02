@@ -573,6 +573,9 @@ story.e6flugEnde = flugEnde;
 function ankunft(tage, wie, alphaDa){
   story.phase = 'reise'; story.verdreht = false;
   story.tage += tage;
+  // Am Ziel angekommen: die Reise zaehlt jetzt fuer die Statistik (Reisezeit, Anzahl Reisen) - nicht erst im Abspann, den
+  // nicht jeder sieht (wer mitten beim Surfen aufhoert). statistik.js zaehlt jedes Spiel nur einmal.
+  if(story.spielZiehen) story.spielZiehen();
   const txt = (tage === 1 ? 'Ein Tag vergangen' : tage + ' Tage vergangen') + ' (' + wie + ') · noch ' + (42 - story.tage) + ' von 42 Tagen';
   story.globusAnkunft('Ziel: Fukuoka', txt, () => {
     if(story.e6zugAbbauen) story.e6zugAbbauen();                     // Zugstrecke (6c) freigeben
